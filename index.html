@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raf sayımı</title>
+<meta name="claude:search" content="Depo raf sayımı uygulaması: telefon kamerasıyla fotoğraf çekip barkodları okutursun, her okutmada bip sesi çıkar ve ürün seçili rafa otomatik kaydedilir. El terminali veya klavyeyle de okutulabilir; raflar gruplanır, ürün toplamları çıkarılır ve sayım Excel dosyası olarak indirilir. Sarı-siyah depo işaretlemesi tarzında, envanter sayım ve stok kontrol aracı.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ec,#121212);--card:light-dark(#fff,#1d1d1d);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#5d5d5d,#a9a9a9);--line:light-dark(#dedad0,#333);--y:#ffd400;--k:#111;--r:#e4002b;--g:light-dark(#0a7a3d,#3fcf7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;background:var(--card);border:1.5px solid var(--line);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+input,select{min-height:46px;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);width:100%}
+header{background:var(--k);color:#fff;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;inset:auto 0 0 0;height:12px;background:repeating-linear-gradient(-45deg,var(--y) 0 14px,var(--k) 14px 28px)}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;gap:12px;padding:16px 0 26px}
+.top h1{font-stretch:118%;font-weight:900;font-size:clamp(26px,6vw,40px);line-height:1.05;margin:0;flex:1}
+.sync{font-size:13px;color:#cfcfcf;text-align:end}
+.sync b{display:block;color:var(--y);font-weight:700}
+.shelfbar{display:flex;gap:10px;align-items:stretch;padding-bottom:28px}
+.shelf{flex:1;background:var(--y);color:var(--k);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;border:0;text-align:start;min-height:72px}
+.shelf small{font-size:13px;font-weight:600;opacity:.75}
+.shelf span{font-stretch:120%;font-weight:900;font-size:clamp(26px,7vw,38px);line-height:1}
+.shelfbar button.ghost{background:transparent;color:#fff;border-color:#555}
+.stats{display:flex;gap:18px;color:#fff;padding-bottom:26px;flex-wrap:wrap}
+.stats div{font-size:13px;color:#bbb}.stats b{display:block;font-size:28px;color:#fff;font-weight:800;line-height:1.1;font-stretch:115%}
+nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1.5px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;border-radius:0;background:none;min-height:60px;font-size:15px;color:var(--mut)}
+nav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 4px 0 var(--y)}
+main{padding-top:24px}
+.cap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
+.big{min-height:92px;font-size:19px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:14px}
+.big.pri{background:var(--k);color:#fff;border-color:var(--k)}
+:root[data-theme=dark] .big.pri{background:var(--y);color:var(--k);border-color:var(--y)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .big.pri{background:var(--y);color:var(--k);border-color:var(--y)}}
+.big svg{width:30px;height:30px;flex:none}
+.scanrow{display:flex;gap:8px;margin-top:10px}
+.scanrow input{flex:1}
+.opts{display:flex;gap:16px;flex-wrap:wrap;margin:10px 2px 0;font-size:15px;color:var(--mut)}
+.opts label{display:flex;align-items:center;gap:8px;min-height:44px}
+.opts input{width:22px;min-height:22px;accent-color:var(--k)}
+h2{font-size:20px;font-weight:800;margin:26px 0 10px;font-stretch:110%;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 small{font-size:14px;font-weight:500;color:var(--mut)}
+.list{background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+.it:first-child{border-top:0}
+.it.flash{animation:fl 1s ease-out}
+@keyframes fl{from{background:var(--y);color:var(--k)}}
+.nm{font-weight:700;overflow-wrap:anywhere;background:none;border:0;padding:0;min-height:0;text-align:start;display:block;width:100%}
+.cd{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:44px;padding:0;font-size:22px;line-height:1}
+.qty .n{min-width:52px;font-size:22px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;border:0;background:none;padding:0}
+.empty{padding:22px 16px;color:var(--mut);text-align:center}
+.tray{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 10px;font-size:20px;font-weight:800}
+.sheet .row{display:flex;gap:8px;margin-top:12px}.sheet .row button{flex:1}
+.pick{display:flex;gap:12px;align-items:center;padding:10px 4px;border-top:1px solid var(--line);min-height:56px}
+.pick input{width:24px;min-height:24px;accent-color:var(--k)}
+.preview{width:100%;max-height:34vh;object-fit:contain;border-radius:10px;background:#000;display:block}
+.vidbox{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:56vh;margin:0 auto}
+.vidbox video{width:100%;height:100%;object-fit:cover;display:block}
+.vidbox .aim{position:absolute;inset:30% 12%;border:3px solid var(--y);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+.vidbox .hit{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--y);color:var(--k);font-weight:800;padding:6px 12px;border-radius:99px;opacity:0;transition:opacity .2s}
+.vidbox .hit.on{opacity:1}
+.yel{background:var(--y);color:var(--k);border-color:var(--y)}
+.danger{color:var(--r)}
+.note{font-size:14px;color:var(--mut);margin:8px 2px}
+.shelves{display:grid;gap:10px}
+details.sh{background:var(--card);border:1.5px solid var(--line);border-radius:14px}
+details.sh summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;min-height:64px}
+details.sh summary::-webkit-details-marker{display:none}
+.tag{background:var(--y);color:var(--k);font-weight:900;font-stretch:118%;padding:6px 10px;border-radius:8px;font-size:18px}
+.sh .tot{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.sh .meta{font-size:13px;color:var(--mut)}
+.sh .body{padding:0 14px 14px}
+.sh table{width:100%;border-collapse:collapse;font-size:15px}
+.sh td{padding:7px 4px;border-top:1px solid var(--line)}
+.sh td:last-child{text-align:end;font-weight:700;font-variant-numeric:tabular-nums}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bars{display:grid;gap:6px;margin-top:8px}
+.bar{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;background:var(--y);border-radius:3px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:18px}
+.card p{margin:0 0 10px;color:var(--mut);font-size:15px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--k);color:#fff;padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:92vw;text-align:center}
+.hidden{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1>Raf sayımı</h1><div class="sync" id="sync"><b>Kaydedildi</b>bu cihazda</div></div>
+  <div class="shelfbar">
+    <button class="shelf" id="shelfBtn" aria-label="Rafı değiştir"><small>Şu an sayılan raf · değiştir</small><span id="shelfName">—</span></button>
+    <button class="ghost" id="nextShelf" aria-label="Sonraki raf">Sonraki<br>raf →</button>
+  </div>
+  <div class="stats">
+    <div><b id="stQ">0</b>bu raftaki adet</div>
+    <div><b id="stK">0</b>çeşit</div>
+    <div><b id="stAll">0</b>tüm depo adet</div>
+    <div><b id="stS">0</b>raf</div>
+  </div>
+</div></header>
+
+<main class="wrap">
+<section id="v-count">
+  <div class="cap">
+    <button class="big pri" id="photoBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto çek, okut</button>
+    <button class="big" id="liveBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Canlı tara</button>
+  </div>
+  <input type="file" id="photoIn" accept="image/*" capture="environment" class="hidden">
+  <form class="scanrow" id="manForm">
+    <input id="manIn" inputmode="numeric" autocomplete="off" placeholder="El terminaliyle okut veya barkod yaz" aria-label="Barkod">
+    <button class="yel" type="submit">Ekle</button>
+  </form>
+  <div class="opts">
+    <label><input type="checkbox" id="optAuto" checked> Okununca hemen kaydet</label>
+    <label><input type="checkbox" id="optSound" checked> DIIT sesi</label>
+    <label><input type="checkbox" id="optPhoto" checked> Fotoğrafı rafa ekle</label>
+  </div>
+  <h2>Bu raftakiler <small id="lastInfo"></small></h2>
+  <div class="list" id="items"></div>
+  <div class="acts"><button id="undoBtn">↶ Son okutmayı geri al</button></div>
+</section>
+
+<section id="v-shelves" class="hidden">
+  <h2>Raflar <small id="shSum"></small></h2>
+  <div class="acts" style="margin:0 0 12px"><button class="yel" id="addShelf">+ Yeni raf</button></div>
+  <div class="shelves" id="shelfList"></div>
+</section>
+
+<section id="v-excel" class="hidden">
+  <h2>Excel ve ürün listesi</h2>
+  <div class="card">
+    <h3>Excel'e aktar</h3>
+    <p>Üç sayfalık dosya: raf detayı, ürün toplamları ve raf özeti.</p>
+    <div class="grid2">
+      <button class="yel" id="xlsBtn">Excel dosyası indir (.xlsx)</button>
+      <button id="copyBtn">Tabloyu kopyala (Excel'e yapıştır)</button>
+    </div>
+    <div class="bars" id="topBars"></div>
+  </div>
+  <div class="card">
+    <h3>Ürün listesi yükle</h3>
+    <p>İlk sütun barkod, ikinci sütun ürün adı olan bir Excel ya da CSV dosyası seç. Okutulan barkodlar ürün adıyla görünür.</p>
+    <input type="file" id="catIn" accept=".xlsx,.xls,.csv,text/csv">
+    <p class="note" id="catInfo"></p>
+  </div>
+  <div class="card">
+    <h3>Sayımı sıfırla</h3>
+    <p>Bütün rafları ve adetleri siler. Önce Excel'i indir.</p>
+    <button class="danger" id="wipeBtn">Tüm sayımı sil</button>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-v="count" aria-current="true">Sayım</button>
+  <button data-v="shelves">Raflar</button>
+  <button data-v="excel">Excel</button>
+</nav>
+
+<div class="tray hidden" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='rafsayim.v1';
+const now=()=>Date.now();
+const fmtT=t=>t?new Date(t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const nid=()=>'r'+now().toString(36)+Math.random().toString(36).slice(2,6);
+
+let S={shelves:{},cur:null,cat:{},log:[],opt:{auto:true,sound:true,photo:true}};
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.shelves)S=Object.assign(S,j)}catch(e){}
+if(!Object.keys(S.shelves).length){const id=nid();S.shelves[id]={id,name:'A-01',u:now(),items:{},ph:[]};S.cur=id}
+if(!S.shelves[S.cur])S.cur=Object.keys(S.shelves)[0];
+let view='count',flashCode=null;
+
+/* ---------- kayıt ---------- */
+let db=null,dirty=new Set(),saving=false,saveT=null;
+function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function touch(id){const s=S.shelves[id];if(s)s.u=now();dirty.add(id);persistLocal();queueSave()}
+function setSync(a,b){$('sync').innerHTML='<b>'+esc(a)+'</b>'+esc(b)}
+function queueSave(){if(!db)return;clearTimeout(saveT);setSync('Kaydediliyor…','bulut');saveT=setTimeout(flush,700)}
+async function flush(){
+  if(!db||saving)return;saving=true;
+  try{
+    while(dirty.size){
+      const id=[...dirty][0];dirty.delete(id);
+      const s=S.shelves[id];
+      if(s)await db.doc('shelves/'+id).set(JSON.parse(JSON.stringify(s)));
+      else await db.doc('shelves/'+id).delete();
+    }
+    setSync('Kaydedildi','bulutta · '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}));
+  }catch(e){
+    setSync('Bu cihazda kayıtlı',e&&e.code==='quota_exceeded'?'bulut dolu':'bulut şu an yok');
+  }
+  saving=false;
+  if(dirty.size)queueSave();
+}
+async function catSave(){persistLocal();if(db)try{await db.doc('meta/catalog').set({map:S.cat})}catch(e){}}
+
+(async()=>{
+  try{db=await window.claude?.use?.('db')}catch(e){db=null}
+  if(!db){setSync('Kaydedildi','bu cihazda');return}
+  setSync('Bağlanıyor…','bulut');
+  let first=true;
+  const timer=setTimeout(()=>setSync('Bu cihazda kayıtlı','bulut henüz yanıt vermedi'),10000);
+  db.collection('shelves').onSnapshot(snap=>{
+    if(snap.metadata.fromCache&&first)return;
+    clearTimeout(timer);
+    const seen=new Set();
+    for(const d of snap.docs){
+      const r=d.data();seen.add(d.id);
+      const l=S.shelves[d.id];
+      if(!l||(r.u||0)>(l.u||0)&&!dirty.has(d.id))S.shelves[d.id]=JSON.parse(JSON.stringify(r));
+    }
+    if(first){for(const id in S.shelves)if(!seen.has(id))dirty.add(id);first=false;if(dirty.size)queueSave();else setSync('Kaydedildi','bulutta')}
+    else{for(const id in S.shelves)if(!seen.has(id)&&!dirty.has(id))delete S.shelves[id]}
+    if(!S.shelves[S.cur])S.cur=Object.keys(S.shelves)[0]||null;
+    if(!S.cur){const id=nid();S.shelves[id]={id,name:'A-01',u:now(),items:{},ph:[]};S.cur=id;touch(id)}
+    persistLocal();render();
+  },e=>{clearTimeout(timer);setSync('Bu cihazda kayıtlı','bulut bağlantısı yok')});
+  try{const c=await db.doc('meta/catalog').get();if(c.exists&&c.data().map){S.cat=Object.assign({},c.data().map,S.cat);persistLocal();render()}}catch(e){}
+})();
+
+/* ---------- ses ---------- */
+let ac=null;
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function beep(ok=true){
+  try{navigator.vibrate&&navigator.vibrate(ok?40:[30,40,30])}catch(e){}
+  if(!S.opt.sound||!ac)return;
+  const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+  o.type='square';o.connect(g);g.connect(ac.destination);
+  if(ok){o.frequency.setValueAtTime(2200,t);o.frequency.setValueAtTime(3100,t+.05)}else{o.frequency.setValueAtTime(420,t)}
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+(ok?.14:.3));
+  o.start(t);o.stop(t+(ok?.15:.32));
+}
+document.addEventListener('pointerdown',audio,{capture:true});
+document.addEventListener('keydown',audio,{capture:true});
+
+/* ---------- sayım ---------- */
+function cur(){return S.shelves[S.cur]}
+function shelfByName(n){n=n.trim().toLowerCase();return Object.values(S.shelves).find(s=>s.name.toLowerCase()===n)}
+function addCode(code,q=1,silent){
+  code=String(code).trim();if(!code)return;
+  const hit=shelfByName(code);
+  if(hit){S.cur=hit.id;persistLocal();beep();toast('Raf: '+hit.name);render();return}
+  const s=cur();const it=s.items[code]||(s.items[code]={q:0,n:S.cat[code]||'',t:0});
+  it.q+=q;it.t=now();if(!it.n&&S.cat[code])it.n=S.cat[code];
+  S.log.push({s:s.id,c:code,d:q});if(S.log.length>200)S.log.shift();
+  flashCode=code;touch(s.id);if(!silent)beep();render();
+}
+function setQty(code,q){const s=cur(),it=s.items[code];if(!it)return;if(q<=0)delete s.items[code];else it.q=q;touch(s.id);render()}
+
+/* ---------- görünüm ---------- */
+function totals(s){let q=0,k=0;for(const c in s.items){q+=s.items[c].q;k++}return{q,k}}
+function render(){
+  const s=cur();if(!s)return;
+  $('shelfName').textContent=s.name;
+  const t=totals(s);$('stQ').textContent=t.q;$('stK').textContent=t.k;
+  let all=0;for(const x of Object.values(S.shelves))all+=totals(x).q;
+  $('stAll').textContent=all;$('stS').textContent=Object.keys(S.shelves).length;
+  $('optAuto').checked=S.opt.auto;$('optSound').checked=S.opt.sound;$('optPhoto').checked=S.opt.photo;
+  const rows=Object.entries(s.items).sort((a,b)=>b[1].t-a[1].t);
+  $('lastInfo').textContent=rows.length?'son: '+fmtT(rows[0][1].t):'';
+  $('items').innerHTML=rows.length?rows.map(([c,it])=>`<div class="it${c===flashCode?' flash':''}" data-c="${esc(c)}">
+    <div><button class="nm" data-a="name">${esc(it.n||S.cat[c]||'Adsız ürün — ad ver')}</button><div class="cd">${esc(c)}</div></div>
+    <div class="qty"><button data-a="dec" aria-label="Azalt">−</button><button class="n" data-a="qty" aria-label="Adet gir">${it.q}</button><button data-a="inc" aria-label="Artır">+</button></div></div>`).join('')
+    :'<div class="empty">Bu raf boş. Fotoğraf çek, canlı tara ya da el terminaliyle okut.</div>';
+  flashCode=null;
+  if(view==='shelves')renderShelves();
+  if(view==='excel')renderExcel();
+}
+function natural(a,b){return a.name.localeCompare(b.name,'tr',{numeric:true})}
+function renderShelves(){
+  const list=Object.values(S.shelves).sort(natural);
+  let all=0;list.forEach(s=>all+=totals(s).q);
+  $('shSum').textContent=list.length+' raf · '+all+' adet';
+  $('shelfList').innerHTML=list.map(s=>{const t=totals(s);const rows=Object.entries(s.items).sort((a,b)=>(a[1].n||a[0]).localeCompare(b[1].n||b[0],'tr'));
+    return `<details class="sh" data-id="${esc(s.id)}"><summary><span class="tag">${esc(s.name)}</span><span><span class="meta">${t.k} çeşit${s.u?' · '+fmtT(s.u):''}</span></span><span class="tot">${t.q}</span></summary>
+    <div class="body">${(s.ph||[]).length?'<div class="thumbs">'+s.ph.map(p=>`<img alt="Raf fotoğrafı" src="${esc(p)}">`).join('')+'</div>':''}
+    ${rows.length?'<table>'+rows.map(([c,it])=>`<tr><td>${esc(it.n||S.cat[c]||c)}<div class="cd">${esc(c)}</div></td><td>${it.q}</td></tr>`).join('')+'</table>':'<p class="note">Henüz ürün yok.</p>'}
+    <div class="acts"><button class="yel" data-a="go">Bu rafı say</button><button data-a="ren">Adını değiştir</button><button class="danger" data-a="del">Sil</button></div></div></details>`}).join('');
+}
+function aggregate(){
+  const m={};
+  for(const s of Object.values(S.shelves))for(const c in s.items){const it=s.items[c];const r=m[c]||(m[c]={c,n:'',q:0,sh:[]});r.q+=it.q;r.n=r.n||it.n||S.cat[c]||'';r.sh.push(s.name+' ('+it.q+')')}
+  return Object.values(m).sort((a,b)=>b.q-a.q);
+}
+function renderExcel(){
+  const ag=aggregate().slice(0,8),mx=ag[0]?.q||1;
+  $('topBars').innerHTML=ag.length?'<p class="note" style="margin-top:14px">En çok sayılan ürünler</p>'+ag.map(r=>`<div class="bar"><span>${esc(r.n||r.c)}</span><i style="width:${Math.max(4,r.q/mx*100)}%"></i><b>${r.q}</b></div>`).join(''):'';
+  const n=Object.keys(S.cat).length;$('catInfo').textContent=n?n+' ürün adı yüklü.':'Henüz ürün listesi yok.';
+}
+function show(v){
+  view=v;for(const x of['count','shelves','excel'])$('v-'+x).classList.toggle('hidden',x!==v);
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+  render();scrollTo(0,0);
+}
+
+/* ---------- pencereler ---------- */
+let toastT;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),2200)}
+let onClose=null;
+function openSheet(html,close){$('sheet').innerHTML=html;$('modal').classList.remove('hidden');onClose=close||null}
+function closeSheet(){$('modal').classList.add('hidden');$('sheet').innerHTML='';const f=onClose;onClose=null;f&&f()}
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeSheet()});
+function ask(title,val,cb,type='text'){
+  openSheet(`<h3>${esc(title)}</h3><form id="askF"><input id="askI" type="${type}" ${type==='number'?'inputmode="numeric" min="0"':''} value="${esc(val)}"><div class="row"><button type="button" id="askC">Vazgeç</button><button class="yel" type="submit">Kaydet</button></div></form>`);
+  const i=$('askI');setTimeout(()=>{i.focus();i.select()},50);
+  $('askC').onclick=closeSheet;
+  $('askF').onsubmit=e=>{e.preventDefault();const v=i.value.trim();closeSheet();cb(v)};
+}
+function confirmBox(title,txt,cb){
+  openSheet(`<h3>${esc(title)}</h3><p class="note">${esc(txt)}</p><div class="row"><button id="cN">Vazgeç</button><button class="danger" id="cY">Evet, sil</button></div>`);
+  $('cN').onclick=closeSheet;$('cY').onclick=()=>{closeSheet();cb()};
+}
+
+/* ---------- barkod okuma ---------- */
+let detector=null,zx=null;
+async function getDetector(){
+  if(detector!==null)return detector;
+  try{if('BarcodeDetector' in window){const f=await BarcodeDetector.getSupportedFormats();if(f.length){detector=new BarcodeDetector({formats:f});return detector}}}catch(e){}
+  detector=false;return detector;
+}
+function loadZX(){
+  if(window.ZXing)return Promise.resolve(window.ZXing);
+  return zx||(zx=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';s.onload=()=>ok(window.ZXing);s.onerror=no;document.head.appendChild(s)}));
+}
+async function decodeImage(img){
+  const d=await getDetector();
+  if(d){try{const r=await d.detect(img);return [...new Set(r.map(x=>x.rawValue).filter(Boolean))]}catch(e){}}
+  try{
+    const Z=await loadZX();const hints=new Map();hints.set(Z.DecodeHintType.TRY_HARDER,true);
+    const rd=new Z.BrowserMultiFormatReader(hints);
+    const res=await rd.decodeFromImageElement(img);return res?[res.getText()]:[];
+  }catch(e){return []}
+}
+function thumb(img,w=240){const c=document.createElement('canvas');const r=w/Math.max(img.naturalWidth,img.naturalHeight);c.width=Math.round(img.naturalWidth*Math.min(1,r));c.height=Math.round(img.naturalHeight*Math.min(1,r));c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}
+
+/* foto modu */
+$('photoBtn').onclick=()=>{audio();$('photoIn').click()};
+$('photoIn').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const url=URL.createObjectURL(f);const img=new Image();img.src=url;
+  try{await img.decode()}catch(_){toast('Fotoğraf açılamadı');return}
+  openSheet(`<h3>Okunuyor…</h3><img class="preview" src="${url}" alt="Çekilen fotoğraf">`,()=>URL.revokeObjectURL(url));
+  const codes=await decodeImage(img);
+  if(S.opt.photo){const s=cur();s.ph=(s.ph||[]);s.ph.push(thumb(img));if(s.ph.length>6)s.ph.shift();touch(s.id)}
+  if(!codes.length){beep(false);
+    openSheet(`<h3>Barkod bulunamadı</h3><img class="preview" src="${url}" alt="Çekilen fotoğraf"><p class="note">Barkoda biraz daha yaklaş, ışığı artır ve tekrar dene. Fotoğraf rafa eklendi.</p><div class="row"><button id="pcl">Kapat</button><button class="yel" id="pre">Tekrar çek</button></div>`,()=>URL.revokeObjectURL(url));
+    $('pcl').onclick=closeSheet;$('pre').onclick=()=>{closeSheet();$('photoIn').click()};return}
+  beep();
+  if(S.opt.auto&&codes.length===1){closeSheet();addCode(codes[0],1,true);toast('Kaydedildi: '+(S.cat[codes[0]]||codes[0]));return}
+  pickSheet(codes,url);
+};
+function pickSheet(codes,url){
+  openSheet(`<h3>${codes.length} barkod bulundu</h3>${url?`<img class="preview" src="${url}" alt="Çekilen fotoğraf">`:''}
+    <p class="note">Kaydetmek istediklerini seç. Raf: <b>${esc(cur().name)}</b></p>
+    ${codes.map((c,i)=>`<label class="pick"><input type="checkbox" checked data-i="${i}"><span><b>${esc(S.cat[c]||'Adsız ürün')}</b><div class="cd">${esc(c)}</div></span></label>`).join('')}
+    <div class="row"><button id="pkC">Vazgeç</button><button class="yel" id="pkS">Seçilenleri kaydet</button></div>
+    <div class="row"><button id="pkA">Kaydet ve yeni foto çek</button></div>`,url?()=>URL.revokeObjectURL(url):null);
+  const save=()=>{const sel=[...document.querySelectorAll('#sheet [data-i]')].filter(x=>x.checked).map(x=>codes[+x.dataset.i]);sel.forEach(c=>addCode(c,1,true));closeSheet();if(sel.length){beep();toast(sel.length+' ürün kaydedildi')}};
+  $('pkC').onclick=closeSheet;$('pkS').onclick=save;$('pkA').onclick=()=>{save();$('photoIn').click()};
+}
+
+/* canlı mod */
+let stream=null,loopOn=false,seen={},liveTray=[],zxReader=null;
+$('liveBtn').onclick=async()=>{
+  audio();
+  if(!navigator.mediaDevices?.getUserMedia){noLive();return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false})}catch(e){noLive();return}
+  liveTray=[];seen={};
+  openSheet(`<h3>Canlı tarama · ${esc(cur().name)}</h3><div class="vidbox"><video id="vid" playsinline muted></video><div class="aim"></div><div class="hit" id="hit"></div></div>
+    <p class="note" id="liveNote">${S.opt.auto?'Okunan her ürün otomatik kaydedilir.':'Okunanlar aşağıda birikir; seçip kaydet.'}</p><div id="liveList"></div>
+    <div class="row"><button id="lvX">Kapat</button>${S.opt.auto?'':'<button class="yel" id="lvS">Seçilenleri kaydet</button>'}</div>`,stopLive);
+  const v=$('vid');v.srcObject=stream;try{await v.play()}catch(e){}
+  $('lvX').onclick=closeSheet;
+  if($('lvS'))$('lvS').onclick=()=>{const sel=liveTray.filter(x=>x.on);sel.forEach(x=>addCode(x.c,x.q,true));liveTray=[];drawTray();if(sel.length){beep();toast(sel.length+' çeşit kaydedildi')}};
+  const d=await getDetector();loopOn=true;
+  if(d){const tick=async()=>{if(!loopOn)return;try{if(v.readyState>=2){const r=await d.detect(v);r.forEach(x=>liveHit(x.rawValue))}}catch(e){}setTimeout(tick,180)};tick()}
+  else{try{const Z=await loadZX();zxReader=new Z.BrowserMultiFormatReader();zxReader.decodeFromVideoElementContinuously(v,(res)=>{if(res)liveHit(res.getText())})}catch(e){$('liveNote').textContent='Bu tarayıcıda canlı okuma yok; Foto çek modunu kullan.'}}
+};
+function liveHit(c){
+  if(!c||!loopOn)return;const t=now();
+  if(seen[c]&&t-seen[c]<2000){seen[c]=t;return}
+  seen[c]=t;beep();
+  const h=$('hit');if(h){h.textContent=S.cat[c]||c;h.classList.add('on');setTimeout(()=>h.classList.remove('on'),700)}
+  if(S.opt.auto){addCode(c,1,true);liveTray.unshift({c,q:1,on:true,done:true})}
+  else{const x=liveTray.find(x=>x.c===c);if(x)x.q++;else liveTray.unshift({c,q:1,on:true})}
+  drawTray();
+}
+function drawTray(){
+  const el=$('liveList');if(!el)return;
+  el.innerHTML=liveTray.slice(0,30).map((x,i)=>`<label class="pick">${x.done?'✓':`<input type="checkbox" data-t="${i}" ${x.on?'checked':''}>`}<span><b>${esc(S.cat[x.c]||'Adsız ürün')}</b> × ${x.q}<div class="cd">${esc(x.c)}</div></span></label>`).join('');
+  el.querySelectorAll('[data-t]').forEach(b=>b.onchange=()=>{liveTray[+b.dataset.t].on=b.checked});
+}
+function stopLive(){loopOn=false;try{zxReader&&zxReader.reset()}catch(e){}zxReader=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
+function noLive(){
+  openSheet(`<h3>Canlı kamera burada açılamıyor</h3><p class="note">Claude içindeki önizleme kameraya izin vermiyor. <b>Foto çek, okut</b> düğmesi telefonun kamerasını açar; çektiğin anda barkodlar okunur, DIIT sesi çıkar ve kaydedilir. Bir fotoğrafta birden çok barkod varsa hepsi seçilebilir gelir.</p><p class="note">El terminali (Bluetooth/USB barkod okuyucu) da doğrudan çalışır: okut, Enter ile eklenir.</p><div class="row"><button id="nlX">Kapat</button><button class="yel" id="nlP">Foto çek</button></div>`);
+  $('nlX').onclick=closeSheet;$('nlP').onclick=()=>{closeSheet();$('photoIn').click()};
+}
+
+/* el terminali: odak bir alanda değilken hızlı tuş dizisi + Enter */
+let kb='',kbT=0;
+document.addEventListener('keydown',e=>{
+  if(!$('modal').classList.contains('hidden'))return;
+  const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='SELECT'||tg.tagName==='TEXTAREA'))return;
+  const t=now();if(t-kbT>80)kb='';kbT=t;
+  if(e.key==='Enter'){if(kb.length>=3){e.preventDefault();addCode(kb)}kb='';return}
+  if(e.key.length===1)kb+=e.key;
+});
+$('manForm').onsubmit=e=>{e.preventDefault();const v=$('manIn').value.trim();if(v){addCode(v);$('manIn').value=''}$('manIn').focus()};
+
+/* ---------- olaylar ---------- */
+$('items').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const c=b.closest('.it').dataset.c;const it=cur().items[c];if(!it)return;
+  if(b.dataset.a==='inc')setQty(c,it.q+1);
+  if(b.dataset.a==='dec'){if(it.q<=1)confirmBox('Ürünü raftan çıkar?',c+' bu raftan silinecek.',()=>setQty(c,0));else setQty(c,it.q-1)}
+  if(b.dataset.a==='qty')ask('Adet ('+c+')',it.q,v=>{const n=parseInt(v,10);if(!isNaN(n))setQty(c,n)},'number');
+  if(b.dataset.a==='name')ask('Ürün adı ('+c+')',it.n||S.cat[c]||'',v=>{it.n=v;if(v){S.cat[c]=v;catSave()}touch(S.cur);render()});
+});
+$('undoBtn').onclick=()=>{
+  const l=S.log.pop();if(!l){toast('Geri alınacak okutma yok');return}
+  const s=S.shelves[l.s];const it=s&&s.items[l.c];
+  if(it){it.q-=l.d;if(it.q<=0)delete s.items[l.c];touch(s.id)}
+  toast('Geri alındı: '+(S.cat[l.c]||l.c));render();
+};
+function newShelf(){
+  const names=Object.values(S.shelves).map(s=>s.name).sort((a,b)=>a.localeCompare(b,'tr',{numeric:true}));
+  const last=names[names.length-1]||'A-00';const sug=last.replace(/(\d+)(?!.*\d)/,m=>String(+m+1).padStart(m.length,'0'));
+  ask('Yeni raf adı',sug,v=>{if(!v)return;const ex=shelfByName(v);if(ex){S.cur=ex.id}else{const id=nid();S.shelves[id]={id,name:v,u:now(),items:{},ph:[]};S.cur=id;touch(id)}persistLocal();show('count')});
+}
+$('nextShelf').onclick=newShelf;$('addShelf').onclick=newShelf;
+$('shelfBtn').onclick=()=>{
+  const list=Object.values(S.shelves).sort(natural);
+  openSheet(`<h3>Raf seç</h3>${list.map(s=>`<button class="pick" style="width:100%;border:0;border-top:1px solid var(--line);border-radius:0;justify-content:space-between" data-id="${esc(s.id)}"><span class="tag">${esc(s.name)}</span><span>${totals(s).q} adet</span></button>`).join('')}<div class="row"><button id="sbC">Kapat</button><button class="yel" id="sbN">+ Yeni raf</button></div>`);
+  $('sheet').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{S.cur=b.dataset.id;persistLocal();closeSheet();render()});
+  $('sbC').onclick=closeSheet;$('sbN').onclick=()=>{closeSheet();newShelf()};
+};
+$('shelfList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('details').dataset.id;const s=S.shelves[id];if(!s)return;
+  if(b.dataset.a==='go'){S.cur=id;persistLocal();show('count')}
+  if(b.dataset.a==='ren')ask('Raf adı',s.name,v=>{if(v){s.name=v;touch(id);render()}});
+  if(b.dataset.a==='del')confirmBox(s.name+' silinsin mi?',totals(s).q+' adetlik sayım silinecek.',()=>{delete S.shelves[id];dirty.add(id);if(S.cur===id)S.cur=Object.keys(S.shelves)[0]||null;if(!S.cur){const n=nid();S.shelves[n]={id:n,name:'A-01',u:now(),items:{},ph:[]};S.cur=n;dirty.add(n)}persistLocal();queueSave();render()});
+});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+for(const [k,id] of [['auto','optAuto'],['sound','optSound'],['photo','optPhoto']])$(id).onchange=e=>{S.opt[k]=e.target.checked;persistLocal()};
+
+/* ---------- Excel ---------- */
+let xlsxP=null;
+function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);return xlsxP||(xlsxP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlsxP=null;no()};document.head.appendChild(s)}))}
+function tables(){
+  const list=Object.values(S.shelves).sort(natural);
+  const det=[['Raf','Barkod','Ürün','Adet','Son okutma']];
+  list.forEach(s=>Object.entries(s.items).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([c,it])=>det.push([s.name,c,it.n||S.cat[c]||'',it.q,fmtT(it.t)])));
+  const tot=[['Barkod','Ürün','Toplam adet','Raf sayısı','Raflar']];
+  aggregate().forEach(r=>tot.push([r.c,r.n,r.q,r.sh.length,r.sh.join(', ')]));
+  const sum=[['Raf','Çeşit','Toplam adet','Son güncelleme']];
+  list.forEach(s=>{const t=totals(s);sum.push([s.name,t.k,t.q,fmtT(s.u)])});
+  return{det,tot,sum};
+}
+$('xlsBtn').onclick=async()=>{
+  let X;try{X=await loadXLSX()}catch(e){toast('Excel modülü yüklenemedi; internet bağlantısını kontrol et');return}
+  const{det,tot,sum}=tables();const wb=X.utils.book_new();
+  const add=(rows,name,w)=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=w.map(x=>({wch:x}));ws['!autofilter']={ref:ws['!ref']};X.utils.book_append_sheet(wb,ws,name)};
+  add(det,'Raf Detay',[12,18,34,8,16]);add(tot,'Ürün Toplam',[18,34,12,10,50]);add(sum,'Raf Özet',[12,8,12,16]);
+  const data=new Uint8Array(X.write(wb,{bookType:'xlsx',type:'array'}));
+  const filename='raf-sayimi-'+today()+'.xlsx';
+  let dl=null;try{dl=await window.claude?.use?.('downloads')}catch(e){}
+  if(dl){try{await dl.save({filename,data:new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});toast('Excel indirildi')}catch(e){toast('İndirme yapılmadı. “Tabloyu kopyala” ile Excel’e yapıştırabilirsin.')}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();a.remove();toast('Excel indiriliyor');
+};
+$('copyBtn').onclick=async()=>{
+  const{det}=tables();const tsv=det.map(r=>r.map(x=>String(x).replace(/[\t\n]/g,' ')).join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(tsv);toast((det.length-1)+' satır kopyalandı. Excel’de A1’e yapıştır.')}catch(e){toast('Kopyalanamadı')}
+};
+$('catIn').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let X;try{X=await loadXLSX()}catch(_){toast('Excel modülü yüklenemedi');return}
+  const wb=X.read(await f.arrayBuffer(),{type:'array'});const rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false});
+  let n=0;for(const r of rows){const c=String(r[0]??'').trim(),nm=String(r[1]??'').trim();if(!c||/barkod|barcode/i.test(c))continue;S.cat[c]=nm;n++}
+  for(const s of Object.values(S.shelves)){let ch=false;for(const c in s.items)if(!s.items[c].n&&S.cat[c]){s.items[c].n=S.cat[c];ch=true}if(ch)touch(s.id)}
+  await catSave();toast(n+' ürün adı yüklendi');render();
+};
+$('wipeBtn').onclick=()=>confirmBox('Tüm sayım silinsin mi?','Bütün raflar ve adetler silinir. Ürün listesi kalır.',()=>{
+  for(const id in S.shelves)dirty.add(id);S.shelves={};const id=nid();S.shelves[id]={id,name:'A-01',u:now(),items:{},ph:[]};S.cur=id;dirty.add(id);S.log=[];persistLocal();queueSave();show('count')});
+
+/* Markdown dışa aktarımı */
+addEventListener('claude:export',e=>{const{det}=tables();e.detail.setRows('#items',det.slice(1).map(r=>({Raf:r[0],Barkod:r[1],'Ürün':r[2],Adet:r[3],'Son okutma':r[4]})))});
+
+/* yeniden yüklemede görünümü koru */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({view}));
+const start=d=>{render();if(d&&d.view&&d.view!=='count')show(d.view)};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
