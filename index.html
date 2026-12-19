@@ -470,17 +470,19 @@ const ck=s=>cf(key(s));
 function fuzzyIn(p,t){const m=p.length;let prev=new Array(m+1);for(let i=0;i<=m;i++)prev[i]=i;let best=prev[m];
   for(let j=1;j<=t.length;j++){const cur=[0];for(let i=1;i<=m;i++)cur[i]=Math.min(prev[i]+1,cur[i-1]+1,prev[i-1]+(p[i-1]===t[j-1]?0:1));if(cur[m]<best)best=cur[m];prev=cur}return best}
 const tol=n=>n>=10?2:n>=6?1:0;
-function has(p,t){return p.length>=2&&(t.includes(p)||(tol(p.length)>0&&fuzzyIn(p,t)<=tol(p.length)))}
+function err(p,t){if(p.length<2)return 9;if(t.includes(p))return 0;const k=tol(p.length);if(!k)return 9;const e=fuzzyIn(p,t);return e<=k?e:9}
+function has(p,t){return err(p,t)<9}
 const parts=s=>String(s).split(/[\s,;]+/).map(ck).filter(k=>k.length>=3||(k.length>=2&&/\d/.test(k)));
 /* okunan satırları ürün listesiyle eşleştir: kodun bütün parçaları bulunmalı; ad parçaları sıralamayı belirler */
 function match(lines){
   const all=ck(lines.join(' ')),out=[];
   for(const code in S.cat){
     const cp=parts(code);if(!cp.length)continue;
-    const cl=cp.reduce((s,p)=>s+p.length,0),cf_=cp.filter(p=>has(p,all)).reduce((s,p)=>s+p.length,0);
+    const ce=cp.map(p=>err(p,all)),cl=cp.reduce((s,p)=>s+p.length,0),cf_=cp.filter((p,i)=>ce[i]<9).reduce((s,p)=>s+p.length,0);
     const np=parts(S.cat[code]||'').filter(p=>!cp.includes(p)),nf=np.filter(p=>has(p,all));
     let sc=0;
-    if(cf_===cl)sc=.9+.1*(np.length?nf.length/np.length:1);
+    /* tam eşleşen kod, harf hatalı okunana göre önde: her hata puanı düşürür */
+    if(cf_===cl)sc=.9+.1*(np.length?nf.length/np.length:1)-.04*ce.reduce((a,b)=>a+b,0);
     else if(np.length>=2&&nf.length/np.length>=.8&&cf_/cl>=.5)sc=.6+.2*nf.length/np.length;
     if(sc)out.push({code,sc,len:cl+nf.reduce((s,p)=>s+p.length,0)});
   }
@@ -509,12 +511,12 @@ $('photoIn').onchange=async e=>{
   openSheet(`<h3>Okunuyor…</h3><img class="preview" src="${url}" alt="Çekilen fotoğraf"><div class="prog"><i id="pg"></i></div><p class="note" id="pgT"></p>`,()=>URL.revokeObjectURL(url));
   if(S.opt.photo){const s=cur();s.ph=(s.ph||[]);s.ph.push(thumb(img));if(s.ph.length>6)s.ph.shift();touch(s.id)}
   const label=S.opt.mode==='label';
-  const codes=await barcodes(img,!label);
+  const codes=await barcodes(img,true);
   let found=label?[]:codes.map(c=>({code:c,on:true})),lines=[];
   if(label){
     ocrPct=(st,p)=>{const g=$('pg');if(g)g.style.width=Math.round(p*100)+'%';const t=$('pgT');if(t)t.textContent=/recogn/.test(st)?'Etiket okunuyor…':'Etiket okuyucu hazırlanıyor (ilk seferde biraz sürer)…'};
     try{
-      lines=await readRegion(img,{x:0,y:0,w:img.naturalWidth,h:img.naturalHeight},[1500,2000]);
+      lines=codes.concat(await readRegion(img,{x:0,y:0,w:img.naturalWidth,h:img.naturalHeight},[1500,2000]));
       for(const m of match(lines))found.push({code:m.code,on:false,sc:m.sc});
       if(found.length)found[0].on=found[0].sc>=.9;
     }catch(err){ocrPct=null;openSheet(`<h3>Etiket okuyucu açılamadı</h3><p class="note">İnternet bağlantısını kontrol edip tekrar dene.</p><div class="row"><button id="pcl">Kapat</button></div>`);$('pcl').onclick=closeSheet;return}
@@ -573,7 +575,8 @@ async function startLive(){
     const tick=async()=>{
       if(!loopOn)return;
       try{if(!paused&&v.readyState>=2&&v.videoWidth){
-        const got=await readRegion(v,aimRect(v),[liveTick++%2?1900:1500]);
+        let bc=[];if(d)try{bc=(await d.detect(v)).map(x=>x.rawValue).filter(Boolean)}catch(e){}
+        const got=bc.concat(await readRegion(v,aimRect(v),[liveTick++%2?1900:1500]));
         if(!loopOn)return;
         /* son iki okumayı birleştir: farklı ölçekler farklı satırları yakalıyor */
         liveHist.push(got);if(liveHist.length>2)liveHist.shift();
