@@ -144,7 +144,7 @@ details.sh summary::-webkit-details-marker{display:none}
     <label><input type="checkbox" id="optSound" checked> DIIT sesi</label>
     <label><input type="checkbox" id="optPhoto" checked> Fotoğrafı rafa ekle</label>
   </div>
-  <div class="hint hidden" id="catHint">Etiketteki yazıyı ürünle eşleştirmek için <b>ürün listeni</b> yükle (Excel: 1. sütun ürün kodu, 2. sütun ürün adı). Liste yoksa da olur: etiketi okutunca çıkan yazılardan ürünün koduna dokun, uygulama o ürünü öğrenir ve sonra kendisi tanır.<br><button id="goCat">Ürün listesi yükle</button></div>
+  <div class="hint hidden" id="catHint">Etiketteki yazıyı ürünle eşleştirmek için <b>ürün listeni</b> yükle (Excel: ürün kodu, ürün adı, marka). Liste yoksa da olur: etiketi okutunca çıkan yazılardan ürünün koduna dokun, uygulama o ürünü öğrenir ve sonra kendisi tanır.<br><button id="goCat">Ürün listesi yükle</button></div>
   <h2>Bu raftakiler <small id="lastInfo"></small></h2>
   <div class="list" id="items"></div>
   <div class="acts"><button id="undoBtn">↶ Son okutmayı geri al</button></div>
@@ -169,7 +169,7 @@ details.sh summary::-webkit-details-marker{display:none}
   </div>
   <div class="card">
     <h3>Ürün listesi yükle</h3>
-    <p>İlk sütun ürün kodu (ya da barkod), ikinci sütun ürün adı olan bir Excel ya da CSV dosyası seç. Etikette bu kod ya da ürün adı okununca ürün kendiliğinden tanınır.</p>
+    <p>Sütunlar: 1) ürün kodu ya da tipi, 2) ürün adı, 3) marka (isteğe bağlı). Excel ya da CSV olabilir. Etikette bu kod ya da ürün adı okununca ürün kendiliğinden tanınır.</p>
     <input type="file" id="catIn" accept=".xlsx,.xls,.csv,text/csv">
     <p class="note" id="catInfo"></p>
   </div>
@@ -204,7 +204,10 @@ let S={shelves:{},cur:null,cat:{},log:[],opt:{auto:true,sound:true,photo:true}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.shelves)S=Object.assign(S,j)}catch(e){}
 if(!Object.keys(S.shelves).length){const id=nid();S.shelves[id]={id,name:'A-01',u:now(),items:{},ph:[]};S.cur=id}
 if(!S.shelves[S.cur])S.cur=Object.keys(S.shelves)[0];
-S.opt=Object.assign({auto:true,sound:true,photo:true,mode:'label'},S.opt);
+S.opt=Object.assign({auto:true,sound:true,photo:true,mode:'label'},S.opt);S.mk=S.mk||{};
+/* marka ve görünen ad: ad kodla aynıysa gösterme */
+const pname=(c,n)=>{const x=n||S.cat[c]||'';return x&&x!==c?x:''};
+const disp=(c,n)=>[S.mk[c],pname(c,n)].filter(Boolean).join(' · ');
 let view='count',flashCode=null;
 
 /* ---------- kayıt ---------- */
@@ -229,7 +232,7 @@ async function flush(){
   saving=false;
   if(dirty.size)queueSave();
 }
-async function catSave(){persistLocal();if(db)try{await db.doc('meta/catalog').set({map:S.cat})}catch(e){}}
+async function catSave(){persistLocal();if(db)try{await db.doc('meta/catalog').set({map:S.cat,mk:S.mk})}catch(e){}}
 
 (async()=>{
   try{db=await window.claude?.use?.('db')}catch(e){db=null}
@@ -252,7 +255,7 @@ async function catSave(){persistLocal();if(db)try{await db.doc('meta/catalog').s
     if(!S.cur){const id=nid();S.shelves[id]={id,name:'A-01',u:now(),items:{},ph:[]};S.cur=id;touch(id)}
     persistLocal();render();
   },e=>{clearTimeout(timer);setSync('Bu cihazda kayıtlı','bulut bağlantısı yok')});
-  try{const c=await db.doc('meta/catalog').get();if(c.exists&&c.data().map){S.cat=Object.assign({},c.data().map,S.cat);persistLocal();render()}}catch(e){}
+  try{const c=await db.doc('meta/catalog').get();if(c.exists&&c.data().map){S.cat=Object.assign({},c.data().map,S.cat);S.mk=Object.assign({},c.data().mk||{},S.mk);persistLocal();render()}}catch(e){}
 })();
 
 /* ---------- ses ---------- */
@@ -296,7 +299,7 @@ function render(){
   const rows=Object.entries(s.items).sort((a,b)=>b[1].t-a[1].t);
   $('lastInfo').textContent=rows.length?'son: '+fmtT(rows[0][1].t):'';
   $('items').innerHTML=rows.length?rows.map(([c,it])=>`<div class="it${c===flashCode?' flash':''}" data-c="${esc(c)}">
-    <div><button class="nm" data-a="name">${esc(it.n||S.cat[c]||'Adsız ürün — ad ver')}</button><div class="cd">${esc(c)}</div></div>
+    <div><button class="nm" data-a="name">${esc(disp(c,it.n)||'Adsız ürün — ad ver')}</button><div class="cd">${esc(c)}</div></div>
     <div class="qty"><button data-a="dec" aria-label="Azalt">−</button><button class="n" data-a="qty" aria-label="Adet gir">${it.q}</button><button data-a="inc" aria-label="Artır">+</button></div></div>`).join('')
     :'<div class="empty">Bu raf boş. Fotoğraf çek, canlı tara ya da el terminaliyle okut.</div>';
   flashCode=null;
@@ -311,7 +314,7 @@ function renderShelves(){
   $('shelfList').innerHTML=list.map(s=>{const t=totals(s);const rows=Object.entries(s.items).sort((a,b)=>(a[1].n||a[0]).localeCompare(b[1].n||b[0],'tr'));
     return `<details class="sh" data-id="${esc(s.id)}"><summary><span class="tag">${esc(s.name)}</span><span><span class="meta">${t.k} çeşit${s.u?' · '+fmtT(s.u):''}</span></span><span class="tot">${t.q}</span></summary>
     <div class="body">${(s.ph||[]).length?'<div class="thumbs">'+s.ph.map(p=>`<img alt="Raf fotoğrafı" src="${esc(p)}">`).join('')+'</div>':''}
-    ${rows.length?'<table>'+rows.map(([c,it])=>`<tr><td>${esc(it.n||S.cat[c]||c)}<div class="cd">${esc(c)}</div></td><td>${it.q}</td></tr>`).join('')+'</table>':'<p class="note">Henüz ürün yok.</p>'}
+    ${rows.length?'<table>'+rows.map(([c,it])=>`<tr><td>${esc(disp(c,it.n)||c)}<div class="cd">${esc(c)}</div></td><td>${it.q}</td></tr>`).join('')+'</table>':'<p class="note">Henüz ürün yok.</p>'}
     <div class="acts"><button class="yel" data-a="go">Bu rafı say</button><button data-a="ren">Adını değiştir</button><button class="danger" data-a="del">Sil</button></div></div></details>`}).join('');
 }
 function aggregate(){
@@ -321,7 +324,7 @@ function aggregate(){
 }
 function renderExcel(){
   const ag=aggregate().slice(0,8),mx=ag[0]?.q||1;
-  $('topBars').innerHTML=ag.length?'<p class="note" style="margin-top:14px">En çok sayılan ürünler</p>'+ag.map(r=>`<div class="bar"><span>${esc(r.n||r.c)}</span><i style="width:${Math.max(4,r.q/mx*100)}%"></i><b>${r.q}</b></div>`).join(''):'';
+  $('topBars').innerHTML=ag.length?'<p class="note" style="margin-top:14px">En çok sayılan ürünler</p>'+ag.map(r=>`<div class="bar"><span>${esc(disp(r.c,r.n)||r.c)}</span><i style="width:${Math.max(4,r.q/mx*100)}%"></i><b>${r.q}</b></div>`).join(''):'';
   const n=Object.keys(S.cat).length;$('catInfo').textContent=n?n+' ürün adı yüklü.':'Henüz ürün listesi yok.';
 }
 function show(v){
@@ -490,10 +493,11 @@ function defineProduct(lines,done){
   const code=lines.map(strip).join(' ');
   openSheet(`<h3>Yeni ürün tanımla</h3><p class="note">Okunan yazıyı kontrol et, yanlış harf varsa düzelt. Uygulama bu ürünü bundan sonra kendisi tanır.</p>
     <form id="dpF"><label class="note" for="dpC">Ürün kodu / tipi</label><input id="dpC" value="${esc(code)}" autocapitalize="characters">
+    <label class="note" for="dpB" style="display:block;margin-top:10px">Marka</label><input id="dpB" value="${esc(S.lastBrand||'')}" placeholder="ör. ALCE" autocapitalize="characters">
     <label class="note" for="dpN" style="display:block;margin-top:10px">Ürün adı (isteğe bağlı)</label><input id="dpN" placeholder="ör. Akım trafosu">
     <div class="row"><button type="button" id="dpX">Vazgeç</button><button class="yel" type="submit">Kaydet ve say</button></div></form>`,null);
   $('dpX').onclick=()=>{closeSheet();done&&done(null)};
-  $('dpF').onsubmit=e=>{e.preventDefault();const c=$('dpC').value.trim();if(!c)return;const n=$('dpN').value.trim();S.cat[c]=n||S.cat[c]||c;catSave();closeSheet();done&&done(c)};
+  $('dpF').onsubmit=e=>{e.preventDefault();const c=$('dpC').value.trim();if(!c)return;const n=$('dpN').value.trim(),m=$('dpB').value.trim();S.cat[c]=n||S.cat[c]||c;if(m){S.mk[c]=m;S.lastBrand=m}catSave();closeSheet();done&&done(c)};
 }
 
 /* foto modu */
@@ -522,7 +526,7 @@ $('photoIn').onchange=async e=>{
     $('pcl').onclick=closeSheet;$('pre').onclick=()=>{closeSheet();$('photoIn').click()};return}
   if(found.length)beep();
   const strong=found.filter(x=>x.on);
-  if(S.opt.auto&&strong.length===1&&(found.length===1||!label||found[1].sc<strong[0].sc)){closeSheet();addCode(strong[0].code,1,true);toast('Kaydedildi: '+(S.cat[strong[0].code]||strong[0].code));return}
+  if(S.opt.auto&&strong.length===1&&(found.length===1||!label||found[1].sc<strong[0].sc)){closeSheet();addCode(strong[0].code,1,true);toast('Kaydedildi: '+(disp(strong[0].code)||strong[0].code));return}
   pickSheet(found,extra,url);
 };
 function chipsHTML(lines,attr){return `<div class="chips">${lines.slice(0,14).map((l,i)=>`<button type="button" ${attr}="${i}" aria-pressed="false">${esc(l)}</button>`).join('')}</div>`}
@@ -534,7 +538,7 @@ function wireChips(root,attr,lines,btnId){
 function pickSheet(found,extra,url){
   const name=c=>S.cat[c]&&S.cat[c]!==c?S.cat[c]:'';
   openSheet(`<h3>${found.length?'Ürün seç':'Ürün tanınmadı'}</h3>${url?`<img class="preview" src="${url}" alt="Çekilen fotoğraf">`:''}
-    ${found.length?`<p class="note">Kaydetmek istediklerini işaretle. Raf: <b>${esc(cur().name)}</b></p>`+found.map((x,i)=>`<label class="pick"><input type="checkbox" ${x.on?'checked':''} data-i="${i}"><span><b>${esc(x.code)}</b><div class="cd">${esc(name(x.code))}</div></span></label>`).join(''):''}
+    ${found.length?`<p class="note">Kaydetmek istediklerini işaretle. Raf: <b>${esc(cur().name)}</b></p>`+found.map((x,i)=>`<label class="pick"><input type="checkbox" ${x.on?'checked':''} data-i="${i}"><span><b>${esc(x.code)}</b><div class="cd">${esc(disp(x.code))}</div></span></label>`).join(''):''}
     ${extra.length?`<p class="note" style="margin-top:14px">${found.length?'Listede olmayan bir ürünse':'Bu ürün henüz tanımlı değil.'} Ürünü tanımlayan yazılara dokun (ör. tip ve oran), sonra tanımla:</p>${chipsHTML(extra,'data-x')}<div class="row"><button id="pkD" disabled>Önce ürünü tanımlayan yazılara dokun</button></div>`:''}
     <div class="row"><button id="pkC">Vazgeç</button>${found.length?'<button class="yel" id="pkS">Seçilenleri kaydet</button>':''}</div>
     ${found.length?'<div class="row"><button id="pkA">Kaydet ve yeni foto çek</button></div>':''}`,url?()=>URL.revokeObjectURL(url):null);
@@ -610,15 +614,15 @@ function drawRead(){
   $('lvD').onclick=()=>{const ls=get();if(!ls.length)return;
     const code=ls.map(strip).join(' ');
     const box=document.createElement('div');box.className='card';box.style.marginTop='10px';
-    box.innerHTML=`<label class="note" for="lvC">Ürün kodu / tipi (yanlış harfi düzelt)</label><input id="lvC" value="${esc(code)}" autocapitalize="characters"><label class="note" for="lvN" style="display:block;margin-top:8px">Ürün adı (isteğe bağlı)</label><input id="lvN"><div class="row"><button id="lvQ">Vazgeç</button><button class="yel" id="lvK">Kaydet ve say</button></div>`;
+    box.innerHTML=`<label class="note" for="lvC">Ürün kodu / tipi (yanlış harfi düzelt)</label><input id="lvC" value="${esc(code)}" autocapitalize="characters"><label class="note" for="lvB" style="display:block;margin-top:8px">Marka</label><input id="lvB" value="${esc(S.lastBrand||'')}" placeholder="ör. ALCE" autocapitalize="characters"><label class="note" for="lvN" style="display:block;margin-top:8px">Ürün adı (isteğe bağlı)</label><input id="lvN"><div class="row"><button id="lvQ">Vazgeç</button><button class="yel" id="lvK">Kaydet ve say</button></div>`;
     el.innerHTML='';el.appendChild(box);paused=true;
     $('lvQ').onclick=()=>{paused=false;liveLines=[];drawRead()};
-    $('lvK').onclick=()=>{const c=$('lvC').value.trim();if(!c)return;S.cat[c]=$('lvN').value.trim()||S.cat[c]||c;catSave();seen[c]=0;liveHit(c);paused=false;liveLines=[];drawRead()};
+    $('lvK').onclick=()=>{const c=$('lvC').value.trim();if(!c)return;S.cat[c]=$('lvN').value.trim()||S.cat[c]||c;const m=$('lvB').value.trim();if(m){S.mk[c]=m;S.lastBrand=m}catSave();seen[c]=0;liveHit(c);paused=false;liveLines=[];drawRead()};
   };
 }
 function drawTray(){
   const el=$('liveList');if(!el)return;
-  el.innerHTML=liveTray.slice(0,30).map((x,i)=>`<label class="pick">${x.done?'✓':`<input type="checkbox" data-t="${i}" ${x.on?'checked':''}>`}<span><b>${esc(x.c)}</b> × ${x.q}<div class="cd">${esc(S.cat[x.c]&&S.cat[x.c]!==x.c?S.cat[x.c]:'')}</div></span></label>`).join('');
+  el.innerHTML=liveTray.slice(0,30).map((x,i)=>`<label class="pick">${x.done?'✓':`<input type="checkbox" data-t="${i}" ${x.on?'checked':''}>`}<span><b>${esc(x.c)}</b> × ${x.q}<div class="cd">${esc(disp(x.c))}</div></span></label>`).join('');
   el.querySelectorAll('[data-t]').forEach(b=>b.onchange=()=>{liveTray[+b.dataset.t].on=b.checked});
 }
 function stopLive(){loopOn=false;paused=false;ocrPct=null;try{zxReader&&zxReader.reset()}catch(e){}zxReader=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
@@ -647,7 +651,13 @@ $('items').addEventListener('click',e=>{
   if(b.dataset.a==='inc')setQty(c,it.q+1);
   if(b.dataset.a==='dec'){if(it.q<=1)confirmBox('Ürünü raftan çıkar?',c+' bu raftan silinecek.',()=>setQty(c,0));else setQty(c,it.q-1)}
   if(b.dataset.a==='qty')ask('Adet ('+c+')',it.q,v=>{const n=parseInt(v,10);if(!isNaN(n))setQty(c,n)},'number');
-  if(b.dataset.a==='name')ask('Ürün adı ('+c+')',it.n||S.cat[c]||'',v=>{it.n=v;if(v){S.cat[c]=v;catSave()}touch(S.cur);render()});
+  if(b.dataset.a==='name'){
+    openSheet(`<h3>Ürün bilgisi</h3><p class="cd">${esc(c)}</p><form id="pnF"><label class="note" for="pnB">Marka</label><input id="pnB" value="${esc(S.mk[c]||'')}" autocapitalize="characters">
+      <label class="note" for="pnN" style="display:block;margin-top:10px">Ürün adı</label><input id="pnN" value="${esc(pname(c,it.n))}">
+      <div class="row"><button type="button" id="pnX">Vazgeç</button><button class="yel" type="submit">Kaydet</button></div></form>`);
+    $('pnX').onclick=closeSheet;
+    $('pnF').onsubmit=e=>{e.preventDefault();const m=$('pnB').value.trim(),n=$('pnN').value.trim();if(m){S.mk[c]=m;S.lastBrand=m}else delete S.mk[c];S.cat[c]=n||c;it.n=n;catSave();closeSheet();touch(S.cur);render()};
+  }
 });
 $('undoBtn').onclick=()=>{
   const l=S.log.pop();if(!l){toast('Geri alınacak okutma yok');return}
@@ -681,10 +691,10 @@ let xlsxP=null;
 function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);return xlsxP||(xlsxP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlsxP=null;no()};document.head.appendChild(s)}))}
 function tables(){
   const list=Object.values(S.shelves).sort(natural);
-  const det=[['Raf','Ürün kodu','Ürün','Adet','Son okutma']];
-  list.forEach(s=>Object.entries(s.items).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([c,it])=>det.push([s.name,c,it.n||S.cat[c]||'',it.q,fmtT(it.t)])));
-  const tot=[['Ürün kodu','Ürün','Toplam adet','Raf sayısı','Raflar']];
-  aggregate().forEach(r=>tot.push([r.c,r.n,r.q,r.sh.length,r.sh.join(', ')]));
+  const det=[['Raf','Ürün kodu','Marka','Ürün','Adet','Son okutma']];
+  list.forEach(s=>Object.entries(s.items).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([c,it])=>det.push([s.name,c,S.mk[c]||'',pname(c,it.n),it.q,fmtT(it.t)])));
+  const tot=[['Ürün kodu','Marka','Ürün','Toplam adet','Raf sayısı','Raflar']];
+  aggregate().forEach(r=>tot.push([r.c,S.mk[r.c]||'',pname(r.c,r.n),r.q,r.sh.length,r.sh.join(', ')]));
   const sum=[['Raf','Çeşit','Toplam adet','Son güncelleme']];
   list.forEach(s=>{const t=totals(s);sum.push([s.name,t.k,t.q,fmtT(s.u)])});
   return{det,tot,sum};
@@ -693,7 +703,7 @@ $('xlsBtn').onclick=async()=>{
   let X;try{X=await loadXLSX()}catch(e){toast('Excel modülü yüklenemedi; internet bağlantısını kontrol et');return}
   const{det,tot,sum}=tables();const wb=X.utils.book_new();
   const add=(rows,name,w)=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=w.map(x=>({wch:x}));ws['!autofilter']={ref:ws['!ref']};X.utils.book_append_sheet(wb,ws,name)};
-  add(det,'Raf Detay',[12,18,34,8,16]);add(tot,'Ürün Toplam',[18,34,12,10,50]);add(sum,'Raf Özet',[12,8,12,16]);
+  add(det,'Raf Detay',[12,30,12,30,8,16]);add(tot,'Ürün Toplam',[30,12,30,12,10,50]);add(sum,'Raf Özet',[12,8,12,16]);
   const data=new Uint8Array(X.write(wb,{bookType:'xlsx',type:'array'}));
   const filename='raf-sayimi-'+today()+'.xlsx';
   let dl=null;try{dl=await window.claude?.use?.('downloads')}catch(e){}
@@ -708,7 +718,7 @@ $('catIn').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   let X;try{X=await loadXLSX()}catch(_){toast('Excel modülü yüklenemedi');return}
   const wb=X.read(await f.arrayBuffer(),{type:'array'});const rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false});
-  let n=0;for(const r of rows){const c=String(r[0]??'').trim(),nm=String(r[1]??'').trim();if(!c||/barkod|barcode/i.test(c))continue;S.cat[c]=nm;n++}
+  let n=0;for(const r of rows){const c=String(r[0]??'').trim(),nm=String(r[1]??'').trim(),mk=String(r[2]??'').trim();if(!c||/barkod|barcode|ürün kodu|stok kodu/i.test(c))continue;S.cat[c]=nm;if(mk)S.mk[c]=mk;n++}
   for(const s of Object.values(S.shelves)){let ch=false;for(const c in s.items)if(!s.items[c].n&&S.cat[c]){s.items[c].n=S.cat[c];ch=true}if(ch)touch(s.id)}
   await catSave();toast(n+' ürün adı yüklendi');render();
 };
@@ -716,7 +726,7 @@ $('wipeBtn').onclick=()=>confirmBox('Tüm sayım silinsin mi?','Bütün raflar v
   for(const id in S.shelves)dirty.add(id);S.shelves={};const id=nid();S.shelves[id]={id,name:'A-01',u:now(),items:{},ph:[]};S.cur=id;dirty.add(id);S.log=[];persistLocal();queueSave();show('count')});
 
 /* Markdown dışa aktarımı */
-addEventListener('claude:export',e=>{const{det}=tables();e.detail.setRows('#items',det.slice(1).map(r=>({Raf:r[0],'Ürün kodu':r[1],'Ürün':r[2],Adet:r[3],'Son okutma':r[4]})))});
+addEventListener('claude:export',e=>{const{det}=tables();e.detail.setRows('#items',det.slice(1).map(r=>({Raf:r[0],'Ürün kodu':r[1],Marka:r[2],'Ürün':r[3],Adet:r[4],'Son okutma':r[5]})))});
 
 /* yeniden yüklemede görünümü koru */
 const hot=window.claude?.hot;
