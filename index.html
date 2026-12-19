@@ -378,13 +378,20 @@ function getOCR(){
   if(ocrP)return ocrP;
   ocrP=(async()=>{
     if(!window.Tesseract)await loadScript(abs('vendor/ocr/tesseract.min.js'));
-    const w=await Tesseract.createWorker('tur',1,{workerPath:abs('vendor/ocr/worker.min.js'),corePath:abs('vendor/ocr/'),langPath:abs('vendor/ocr/'),gzip:false,workerBlobURL:false,
+    const data=await langData();
+    const w=await Tesseract.createWorker([{code:'tur',data}],1,{workerPath:abs('vendor/ocr/worker.min.js'),corePath:abs('vendor/ocr/'),cacheMethod:'none',workerBlobURL:false,
       logger:m=>{if(ocrPct&&m.progress!=null)ocrPct(m.status,m.progress)}});
     await w.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});
     return w;
   })();
   ocrP.catch(()=>{ocrP=null});
   return ocrP;
+}
+/* Türkçe dil verisi: önce ikili dosya, yoksa metin (base64) kopyası */
+async function langData(){
+  try{const r=await fetch(abs('vendor/ocr/tur.traineddata'));if(r.ok&&!/text\/html/.test(r.headers.get('content-type')||''))return new Uint8Array(await r.arrayBuffer())}catch(e){}
+  const r=await fetch(abs('vendor/ocr/tur.traineddata.b64.txt'));if(!r.ok)throw new Error('dil verisi yok');
+  const t=atob((await r.text()).replace(/\s+/g,''));const u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;
 }
 function toCanvas(src,sx,sy,sw,sh,max){
   const r=Math.min(1,max/Math.max(sw,sh));const c=document.createElement('canvas');
