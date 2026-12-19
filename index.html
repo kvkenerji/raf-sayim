@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Raf sayımı</title>
-<meta name="claude:search" content="Depo raf sayımı uygulaması: telefon kamerasıyla fotoğraf çekip barkodları okutursun, her okutmada bip sesi çıkar ve ürün seçili rafa otomatik kaydedilir. El terminali veya klavyeyle de okutulabilir; raflar gruplanır, ürün toplamları çıkarılır ve sayım Excel dosyası olarak indirilir. Sarı-siyah depo işaretlemesi tarzında, envanter sayım ve stok kontrol aracı.">
+<meta name="claude:search" content="Depo raf sayımı uygulaması: telefon kamerasıyla ürün etiketlerindeki yazıyı ya da barkodu okutursun, her okutmada bip sesi çıkar ve ürün seçili rafa otomatik kaydedilir. El terminali veya klavyeyle de okutulabilir; raflar gruplanır, ürün toplamları çıkarılır ve sayım Excel dosyası olarak indirilir. Sarı-siyah depo işaretlemesi tarzında, envanter sayım ve stok kontrol aracı.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" rel="stylesheet">
 <style>
@@ -67,7 +67,7 @@ h2 small{font-size:14px;font-weight:500;color:var(--mut)}
 .preview{width:100%;max-height:34vh;object-fit:contain;border-radius:10px;background:#000;display:block}
 .vidbox{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:56vh;margin:0 auto}
 .vidbox video{width:100%;height:100%;object-fit:cover;display:block}
-.vidbox .aim{position:absolute;inset:30% 12%;border:3px solid var(--y);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+.vidbox .aim{position:absolute;inset:22% 7%;border:3px solid var(--y);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
 .vidbox .hit{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--y);color:var(--k);font-weight:800;padding:6px 12px;border-radius:99px;opacity:0;transition:opacity .2s}
 .vidbox .hit.on{opacity:1}
 .yel{background:var(--y);color:var(--k);border-color:var(--y)}
@@ -94,6 +94,16 @@ details.sh summary::-webkit-details-marker{display:none}
 .card h3{margin:0 0 6px;font-size:18px}
 .card p{margin:0 0 10px;color:var(--mut);font-size:15px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:4px;margin-bottom:10px;gap:4px}
+.seg button{border:0;min-height:44px;background:none;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--k);color:#fff}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background:var(--y);color:var(--k)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed=true]{background:var(--y);color:var(--k)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{min-height:40px;font-weight:600;font-size:15px;text-align:start;max-width:100%;overflow-wrap:anywhere}
+.hint{background:light-dark(#fff7c2,#2a2610);border-radius:12px;padding:10px 12px;font-size:15px;margin-top:12px}
+.hint button{min-height:36px;margin-top:6px}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;background:var(--y);width:0}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--k);color:#fff;padding:10px 16px;border-radius:10px;z-index:30;font-weight:600;max-width:92vw;text-align:center}
 .hidden{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -116,13 +126,17 @@ details.sh summary::-webkit-details-marker{display:none}
 
 <main class="wrap">
 <section id="v-count">
+  <div class="seg" role="group" aria-label="Ne okutulacak">
+    <button id="mLabel" data-m="label">Etiket yazısı</button>
+    <button id="mBar" data-m="barcode">Barkod</button>
+  </div>
   <div class="cap">
     <button class="big pri" id="photoBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto çek, okut</button>
     <button class="big" id="liveBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Canlı tara</button>
   </div>
   <input type="file" id="photoIn" accept="image/*" capture="environment" class="hidden">
   <form class="scanrow" id="manForm">
-    <input id="manIn" inputmode="numeric" autocomplete="off" placeholder="El terminaliyle okut veya barkod yaz" aria-label="Barkod">
+    <input id="manIn" autocomplete="off" autocapitalize="characters" placeholder="Ürün kodu yaz ya da el terminaliyle okut" aria-label="Ürün kodu">
     <button class="yel" type="submit">Ekle</button>
   </form>
   <div class="opts">
@@ -130,6 +144,7 @@ details.sh summary::-webkit-details-marker{display:none}
     <label><input type="checkbox" id="optSound" checked> DIIT sesi</label>
     <label><input type="checkbox" id="optPhoto" checked> Fotoğrafı rafa ekle</label>
   </div>
+  <div class="hint hidden" id="catHint">Etiketteki yazıyı ürünle eşleştirmek için <b>ürün listeni</b> yükle (Excel: 1. sütun ürün kodu, 2. sütun ürün adı). Liste yoksa da olur: etiketi okutunca çıkan yazılardan ürünün koduna dokun, uygulama o ürünü öğrenir ve sonra kendisi tanır.<br><button id="goCat">Ürün listesi yükle</button></div>
   <h2>Bu raftakiler <small id="lastInfo"></small></h2>
   <div class="list" id="items"></div>
   <div class="acts"><button id="undoBtn">↶ Son okutmayı geri al</button></div>
@@ -154,7 +169,7 @@ details.sh summary::-webkit-details-marker{display:none}
   </div>
   <div class="card">
     <h3>Ürün listesi yükle</h3>
-    <p>İlk sütun barkod, ikinci sütun ürün adı olan bir Excel ya da CSV dosyası seç. Okutulan barkodlar ürün adıyla görünür.</p>
+    <p>İlk sütun ürün kodu (ya da barkod), ikinci sütun ürün adı olan bir Excel ya da CSV dosyası seç. Etikette bu kod ya da ürün adı okununca ürün kendiliğinden tanınır.</p>
     <input type="file" id="catIn" accept=".xlsx,.xls,.csv,text/csv">
     <p class="note" id="catInfo"></p>
   </div>
@@ -189,6 +204,7 @@ let S={shelves:{},cur:null,cat:{},log:[],opt:{auto:true,sound:true,photo:true}};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.shelves)S=Object.assign(S,j)}catch(e){}
 if(!Object.keys(S.shelves).length){const id=nid();S.shelves[id]={id,name:'A-01',u:now(),items:{},ph:[]};S.cur=id}
 if(!S.shelves[S.cur])S.cur=Object.keys(S.shelves)[0];
+S.opt=Object.assign({auto:true,sound:true,photo:true,mode:'label'},S.opt);
 let view='count',flashCode=null;
 
 /* ---------- kayıt ---------- */
@@ -276,7 +292,7 @@ function render(){
   const t=totals(s);$('stQ').textContent=t.q;$('stK').textContent=t.k;
   let all=0;for(const x of Object.values(S.shelves))all+=totals(x).q;
   $('stAll').textContent=all;$('stS').textContent=Object.keys(S.shelves).length;
-  $('optAuto').checked=S.opt.auto;$('optSound').checked=S.opt.sound;$('optPhoto').checked=S.opt.photo;
+  $('mLabel').setAttribute('aria-pressed',S.opt.mode==='label');$('mBar').setAttribute('aria-pressed',S.opt.mode!=='label');$('catHint').classList.toggle('hidden',S.opt.mode!=='label'||Object.keys(S.cat).length>0);$('optAuto').checked=S.opt.auto;$('optSound').checked=S.opt.sound;$('optPhoto').checked=S.opt.photo;
   const rows=Object.entries(s.items).sort((a,b)=>b[1].t-a[1].t);
   $('lastInfo').textContent=rows.length?'son: '+fmtT(rows[0][1].t):'';
   $('items').innerHTML=rows.length?rows.map(([c,it])=>`<div class="it${c===flashCode?' flash':''}" data-c="${esc(c)}">
@@ -339,83 +355,181 @@ async function getDetector(){
   try{if('BarcodeDetector' in window){const f=await BarcodeDetector.getSupportedFormats();if(f.length){detector=new BarcodeDetector({formats:f});return detector}}}catch(e){}
   detector=false;return detector;
 }
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function loadZX(){
   if(window.ZXing)return Promise.resolve(window.ZXing);
-  return zx||(zx=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';s.onload=()=>ok(window.ZXing);s.onerror=no;document.head.appendChild(s)}));
+  return zx||(zx=loadScript('https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js').then(()=>window.ZXing,e=>{zx=null;throw e}));
 }
-async function decodeImage(img){
+async function barcodes(src,allowZX){
   const d=await getDetector();
-  if(d){try{const r=await d.detect(img);return [...new Set(r.map(x=>x.rawValue).filter(Boolean))]}catch(e){}}
+  if(d){try{const r=await d.detect(src);return [...new Set(r.map(x=>x.rawValue).filter(Boolean))]}catch(e){return []}}
+  if(!allowZX)return [];
   try{
     const Z=await loadZX();const hints=new Map();hints.set(Z.DecodeHintType.TRY_HARDER,true);
-    const rd=new Z.BrowserMultiFormatReader(hints);
-    const res=await rd.decodeFromImageElement(img);return res?[res.getText()]:[];
+    const res=await new Z.BrowserMultiFormatReader(hints).decodeFromImageElement(src);return res?[res.getText()]:[];
   }catch(e){return []}
 }
 function thumb(img,w=240){const c=document.createElement('canvas');const r=w/Math.max(img.naturalWidth,img.naturalHeight);c.width=Math.round(img.naturalWidth*Math.min(1,r));c.height=Math.round(img.naturalHeight*Math.min(1,r));c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}
+
+/* ---------- etiket yazısı okuma (OCR, cihazda çalışır) ---------- */
+let ocrP=null,ocrPct=null;
+const abs=p=>new URL(p,location.href).href;
+function getOCR(){
+  if(ocrP)return ocrP;
+  ocrP=(async()=>{
+    if(!window.Tesseract)await loadScript(abs('vendor/ocr/tesseract.min.js'));
+    const w=await Tesseract.createWorker('tur',1,{workerPath:abs('vendor/ocr/worker.min.js'),corePath:abs('vendor/ocr/'),langPath:abs('vendor/ocr/'),gzip:false,workerBlobURL:false,
+      logger:m=>{if(ocrPct&&m.progress!=null)ocrPct(m.status,m.progress)}});
+    await w.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});
+    return w;
+  })();
+  ocrP.catch(()=>{ocrP=null});
+  return ocrP;
+}
+function toCanvas(src,sx,sy,sw,sh,max){
+  const r=Math.min(1,max/Math.max(sw,sh));const c=document.createElement('canvas');
+  c.width=Math.round(sw*r);c.height=Math.round(sh*r);const g=c.getContext('2d');
+  g.filter='grayscale(1) contrast(1.35)';g.drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);return c;
+}
+async function readText(canvas){
+  const w=await getOCR();const{data}=await w.recognize(canvas);
+  return (data.text||'').split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(l=>(l.match(/[0-9A-Za-zÇĞİÖŞÜçğıöşü]/g)||[]).length>=3);
+}
+const up=s=>String(s).toLocaleUpperCase('tr-TR');
+const key=s=>up(s).replace(/[^0-9A-ZÇĞİÖŞÜ]/g,'');
+const cf=s=>s.replace(/O/g,'0').replace(/[IİL]/g,'1').replace(/Z/g,'2').replace(/S/g,'5').replace(/B/g,'8').replace(/G/g,'6');
+const toks=s=>up(s).split(/[^0-9A-ZÇĞİÖŞÜ]+/).filter(t=>t.length>=3);
+function near(a,b){if(a===b)return true;if(a.length<5||Math.abs(a.length-b.length)>1)return false;
+  let i=0,j=0,e=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++}else{if(++e>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}}return e+(a.length-i)+(b.length-j)<=1}
+/* okunan satırları ürün listesiyle eşleştir: önce kod, sonra ad */
+function match(lines){
+  const all=cf(key(lines.join(' '))),lineK=lines.map(l=>cf(key(l))),tt=toks(lines.join(' '));
+  const out=[];
+  for(const code in S.cat){
+    const ck=cf(key(code));let sc=0;
+    if(ck.length>=4&&all.includes(ck))sc=1;
+    else if(ck.length>=2&&lineK.some(k=>k===ck))sc=.95;
+    if(!sc){const nt=toks(S.cat[code]||'');if(nt.length){const hit=nt.filter(t=>tt.some(x=>near(t,x))).length;const r=hit/nt.length;if(hit>=Math.min(2,nt.length)&&r>=.8)sc=.6+.3*r}}
+    if(sc)out.push({code,sc});
+  }
+  return out.sort((a,b)=>b.sc-a.sc);
+}
+function knownLine(l){const k=cf(key(l));return Object.keys(S.cat).some(c=>{const ck=cf(key(c));return ck.length>=2&&(k.includes(ck)||ck.includes(k))})}
+function learn(line){const code=line.trim().replace(/^(stok|ürün|urun|malzeme|ref)?\s*(kodu|kod|no|code)\s*[:.\-]?\s*/iu,'').trim()||line.trim();if(!S.cat[code]){S.cat[code]=code;catSave()}return code}
 
 /* foto modu */
 $('photoBtn').onclick=()=>{audio();$('photoIn').click()};
 $('photoIn').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   const url=URL.createObjectURL(f);const img=new Image();img.src=url;
-  try{await img.decode()}catch(_){toast('Fotoğraf açılamadı');return}
-  openSheet(`<h3>Okunuyor…</h3><img class="preview" src="${url}" alt="Çekilen fotoğraf">`,()=>URL.revokeObjectURL(url));
-  const codes=await decodeImage(img);
+  try{await img.decode()}catch(_){toast('Fotoğraf açılamadı');URL.revokeObjectURL(url);return}
+  openSheet(`<h3>Okunuyor…</h3><img class="preview" src="${url}" alt="Çekilen fotoğraf"><div class="prog"><i id="pg"></i></div><p class="note" id="pgT"></p>`,()=>URL.revokeObjectURL(url));
   if(S.opt.photo){const s=cur();s.ph=(s.ph||[]);s.ph.push(thumb(img));if(s.ph.length>6)s.ph.shift();touch(s.id)}
-  if(!codes.length){beep(false);
-    openSheet(`<h3>Barkod bulunamadı</h3><img class="preview" src="${url}" alt="Çekilen fotoğraf"><p class="note">Barkoda biraz daha yaklaş, ışığı artır ve tekrar dene. Fotoğraf rafa eklendi.</p><div class="row"><button id="pcl">Kapat</button><button class="yel" id="pre">Tekrar çek</button></div>`,()=>URL.revokeObjectURL(url));
+  const label=S.opt.mode==='label';
+  const codes=await barcodes(img,!label);
+  let found=codes.map(c=>({code:c,on:true})),lines=[];
+  if(label){
+    ocrPct=(st,p)=>{const g=$('pg');if(g)g.style.width=Math.round(p*100)+'%';const t=$('pgT');if(t)t.textContent=/recogn/.test(st)?'Etiket okunuyor…':'Etiket okuyucu hazırlanıyor (ilk seferde biraz sürer)…'};
+    try{
+      lines=await readText(toCanvas(img,0,0,img.naturalWidth,img.naturalHeight,1800));
+      for(const m of match(lines))if(!found.some(x=>x.code===m.code))found.push({code:m.code,on:m.sc>=.7});
+    }catch(err){ocrPct=null;openSheet(`<h3>Etiket okuyucu açılamadı</h3><p class="note">İnternet bağlantısını kontrol edip tekrar dene.</p><div class="row"><button id="pcl">Kapat</button></div>`);$('pcl').onclick=closeSheet;return}
+    ocrPct=null;
+  }
+  const extra=lines.filter(l=>!knownLine(l));
+  if(!found.length&&!extra.length){beep(false);
+    openSheet(`<h3>${label?'Yazı okunamadı':'Barkod bulunamadı'}</h3><img class="preview" src="${url}" alt="Çekilen fotoğraf"><p class="note">Etikete biraz daha yaklaş, düz tut, ışığı artır ve tekrar dene.</p><div class="row"><button id="pcl">Kapat</button><button class="yel" id="pre">Tekrar çek</button></div>`,()=>URL.revokeObjectURL(url));
     $('pcl').onclick=closeSheet;$('pre').onclick=()=>{closeSheet();$('photoIn').click()};return}
-  beep();
-  if(S.opt.auto&&codes.length===1){closeSheet();addCode(codes[0],1,true);toast('Kaydedildi: '+(S.cat[codes[0]]||codes[0]));return}
-  pickSheet(codes,url);
+  if(found.length)beep();
+  if(S.opt.auto&&found.length===1&&found[0].on){closeSheet();addCode(found[0].code,1,true);toast('Kaydedildi: '+(S.cat[found[0].code]||found[0].code));return}
+  pickSheet(found,extra,url);
 };
-function pickSheet(codes,url){
-  openSheet(`<h3>${codes.length} barkod bulundu</h3>${url?`<img class="preview" src="${url}" alt="Çekilen fotoğraf">`:''}
+function pickSheet(found,extra,url){
+  openSheet(`<h3>${found.length?found.length+' ürün tanındı':'Ürün tanınmadı'}</h3>${url?`<img class="preview" src="${url}" alt="Çekilen fotoğraf">`:''}
     <p class="note">Kaydetmek istediklerini seç. Raf: <b>${esc(cur().name)}</b></p>
-    ${codes.map((c,i)=>`<label class="pick"><input type="checkbox" checked data-i="${i}"><span><b>${esc(S.cat[c]||'Adsız ürün')}</b><div class="cd">${esc(c)}</div></span></label>`).join('')}
+    ${found.map((x,i)=>`<label class="pick"><input type="checkbox" ${x.on?'checked':''} data-i="${i}"><span><b>${esc(S.cat[x.code]||x.code)}</b><div class="cd">${esc(x.code)}</div></span></label>`).join('')}
+    ${extra.length?`<p class="note" style="margin-top:14px">Etikette okunan diğer yazılar. Ürün koduna dokunursan o ürün eklenir ve uygulama onu öğrenir:</p><div class="chips">${extra.slice(0,12).map((l,i)=>`<button data-x="${i}">${esc(l)}</button>`).join('')}</div>`:''}
     <div class="row"><button id="pkC">Vazgeç</button><button class="yel" id="pkS">Seçilenleri kaydet</button></div>
     <div class="row"><button id="pkA">Kaydet ve yeni foto çek</button></div>`,url?()=>URL.revokeObjectURL(url):null);
-  const save=()=>{const sel=[...document.querySelectorAll('#sheet [data-i]')].filter(x=>x.checked).map(x=>codes[+x.dataset.i]);sel.forEach(c=>addCode(c,1,true));closeSheet();if(sel.length){beep();toast(sel.length+' ürün kaydedildi')}};
+  $('sheet').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const c=learn(extra[+b.dataset.x]);found.push({code:c,on:true});b.remove();
+    const l=document.createElement('label');l.className='pick';l.innerHTML=`<input type="checkbox" checked data-i="${found.length-1}"><span><b>${esc(S.cat[c]||c)}</b><div class="cd">yeni ürün olarak öğrenildi</div></span>`;
+    $('pkC').parentNode.before(l);beep()});
+  const save=()=>{const sel=[...document.querySelectorAll('#sheet [data-i]')].filter(x=>x.checked).map(x=>found[+x.dataset.i].code);sel.forEach(c=>addCode(c,1,true));closeSheet();if(sel.length){beep();toast(sel.length+' ürün kaydedildi')}};
   $('pkC').onclick=closeSheet;$('pkS').onclick=save;$('pkA').onclick=()=>{save();$('photoIn').click()};
 }
 
 /* canlı mod */
-let stream=null,loopOn=false,seen={},liveTray=[],zxReader=null;
+let stream=null,loopOn=false,seen={},liveTray=[],zxReader=null,liveLines=[],prevBest=null;
 $('liveBtn').onclick=async()=>{
   audio();
   if(!navigator.mediaDevices?.getUserMedia){noLive();return}
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false})}catch(e){noLive();return}
-  liveTray=[];seen={};
-  openSheet(`<h3>Canlı tarama · ${esc(cur().name)}</h3><div class="vidbox"><video id="vid" playsinline muted></video><div class="aim"></div><div class="hit" id="hit"></div></div>
-    <p class="note" id="liveNote">${S.opt.auto?'Okunan her ürün otomatik kaydedilir.':'Okunanlar aşağıda birikir; seçip kaydet.'}</p><div id="liveList"></div>
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){noLive();return}
+  liveTray=[];seen={};liveLines=[];prevBest=null;
+  const label=S.opt.mode==='label';
+  openSheet(`<h3>Canlı ${label?'etiket okuma':'tarama'} · ${esc(cur().name)}</h3><div class="vidbox"><video id="vid" playsinline muted></video><div class="aim"></div><div class="hit" id="hit"></div></div>
+    <p class="note" id="liveNote">${label?'Etiketi sarı çerçevenin içine al. ':''}${S.opt.auto?'Tanınan her ürün otomatik kaydedilir.':'Tanınanlar aşağıda birikir; seçip kaydet.'}</p>
+    <div id="liveRead"></div><div id="liveList"></div>
     <div class="row"><button id="lvX">Kapat</button>${S.opt.auto?'':'<button class="yel" id="lvS">Seçilenleri kaydet</button>'}</div>`,stopLive);
   const v=$('vid');v.srcObject=stream;try{await v.play()}catch(e){}
   $('lvX').onclick=closeSheet;
   if($('lvS'))$('lvS').onclick=()=>{const sel=liveTray.filter(x=>x.on);sel.forEach(x=>addCode(x.c,x.q,true));liveTray=[];drawTray();if(sel.length){beep();toast(sel.length+' çeşit kaydedildi')}};
   const d=await getDetector();loopOn=true;
-  if(d){const tick=async()=>{if(!loopOn)return;try{if(v.readyState>=2){const r=await d.detect(v);r.forEach(x=>liveHit(x.rawValue))}}catch(e){}setTimeout(tick,180)};tick()}
-  else{try{const Z=await loadZX();zxReader=new Z.BrowserMultiFormatReader();zxReader.decodeFromVideoElementContinuously(v,(res)=>{if(res)liveHit(res.getText())})}catch(e){$('liveNote').textContent='Bu tarayıcıda canlı okuma yok; Foto çek modunu kullan.'}}
+  if(label){
+    ocrPct=(st,p)=>{const n=$('liveNote');if(n&&!/recogn/.test(st))n.textContent='Etiket okuyucu hazırlanıyor… %'+Math.round(p*100)};
+    try{await getOCR()}catch(e){$('liveNote').textContent='Etiket okuyucu açılamadı. İnternet bağlantısını kontrol et.';return}
+    ocrPct=null;if(!loopOn)return;
+    $('liveNote').textContent='Etiketi sarı çerçevenin içine al. '+(S.opt.auto?'Tanınan her ürün otomatik kaydedilir.':'Tanınanlar aşağıda birikir; seçip kaydet.');
+    const tick=async()=>{
+      if(!loopOn)return;
+      try{if(v.readyState>=2&&v.videoWidth){
+        if(d){const r=await d.detect(v);r.forEach(x=>liveHit(x.rawValue))}
+        const r=aimRect(v);
+        const lines=await readText(toCanvas(v,r.x,r.y,r.w,r.h,1400));
+        if(!loopOn)return;
+        const m=match(lines);const best=m[0];
+        if(best&&(best.sc>=.95||prevBest===best.code))liveHit(best.code);
+        prevBest=best?best.code:null;
+        liveLines=lines.filter(l=>!knownLine(l)).slice(0,8);drawRead();
+      }}catch(e){}
+      setTimeout(tick,120);
+    };tick();
+  }else if(d){const tick=async()=>{if(!loopOn)return;try{if(v.readyState>=2){const r=await d.detect(v);r.forEach(x=>liveHit(x.rawValue))}}catch(e){}setTimeout(tick,180)};tick()}
+  else{try{const Z=await loadZX();zxReader=new Z.BrowserMultiFormatReader();zxReader.decodeFromVideoElementContinuously(v,(res)=>{if(res)liveHit(res.getText())})}catch(e){$('liveNote').textContent='Bu tarayıcıda canlı barkod okuma yok; Foto çek modunu kullan.'}}
 };
 function liveHit(c){
   if(!c||!loopOn)return;const t=now();
-  if(seen[c]&&t-seen[c]<2000){seen[c]=t;return}
+  if(seen[c]&&t-seen[c]<2500){seen[c]=t;return}
   seen[c]=t;beep();
-  const h=$('hit');if(h){h.textContent=S.cat[c]||c;h.classList.add('on');setTimeout(()=>h.classList.remove('on'),700)}
+  const h=$('hit');if(h){h.textContent=S.cat[c]||c;h.classList.add('on');setTimeout(()=>h.classList.remove('on'),900)}
   if(S.opt.auto){addCode(c,1,true);liveTray.unshift({c,q:1,on:true,done:true})}
   else{const x=liveTray.find(x=>x.c===c);if(x)x.q++;else liveTray.unshift({c,q:1,on:true})}
   drawTray();
 }
+/* sarı çerçevenin videodaki karşılığı (object-fit: cover) */
+function aimRect(v){
+  const W=v.videoWidth,H=v.videoHeight,b=v.getBoundingClientRect(),a=v.parentNode.querySelector('.aim').getBoundingClientRect();
+  const k=Math.max(b.width/W,b.height/H),ox=(b.width-W*k)/2,oy=(b.height-H*k)/2;
+  const x=Math.max(0,(a.left-b.left-ox)/k),y=Math.max(0,(a.top-b.top-oy)/k);
+  return{x,y,w:Math.min(W-x,a.width/k),h:Math.min(H-y,a.height/k)};
+}
+function drawRead(){
+  const el=$('liveRead');if(!el)return;
+  el.innerHTML=liveLines.length?`<p class="note">Okunan yazılar. Ürün koduna dokun, eklensin ve öğrenilsin:</p><div class="chips">${liveLines.map((l,i)=>`<button data-r="${i}">${esc(l)}</button>`).join('')}</div>`:'';
+  el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const l=liveLines[+b.dataset.r];if(!l)return;const c=learn(l);seen[c]=0;liveHit(c);liveLines=[];drawRead()});
+}
 function drawTray(){
   const el=$('liveList');if(!el)return;
-  el.innerHTML=liveTray.slice(0,30).map((x,i)=>`<label class="pick">${x.done?'✓':`<input type="checkbox" data-t="${i}" ${x.on?'checked':''}>`}<span><b>${esc(S.cat[x.c]||'Adsız ürün')}</b> × ${x.q}<div class="cd">${esc(x.c)}</div></span></label>`).join('');
+  el.innerHTML=liveTray.slice(0,30).map((x,i)=>`<label class="pick">${x.done?'✓':`<input type="checkbox" data-t="${i}" ${x.on?'checked':''}>`}<span><b>${esc(S.cat[x.c]||x.c)}</b> × ${x.q}<div class="cd">${esc(x.c)}</div></span></label>`).join('');
   el.querySelectorAll('[data-t]').forEach(b=>b.onchange=()=>{liveTray[+b.dataset.t].on=b.checked});
 }
-function stopLive(){loopOn=false;try{zxReader&&zxReader.reset()}catch(e){}zxReader=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
+function stopLive(){loopOn=false;ocrPct=null;try{zxReader&&zxReader.reset()}catch(e){}zxReader=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
 function noLive(){
-  openSheet(`<h3>Canlı kamera burada açılamıyor</h3><p class="note">Claude içindeki önizleme kameraya izin vermiyor. <b>Foto çek, okut</b> düğmesi telefonun kamerasını açar; çektiğin anda barkodlar okunur, DIIT sesi çıkar ve kaydedilir. Bir fotoğrafta birden çok barkod varsa hepsi seçilebilir gelir.</p><p class="note">El terminali (Bluetooth/USB barkod okuyucu) da doğrudan çalışır: okut, Enter ile eklenir.</p><div class="row"><button id="nlX">Kapat</button><button class="yel" id="nlP">Foto çek</button></div>`);
+  openSheet(`<h3>Canlı kamera burada açılamıyor</h3><p class="note">Claude içindeki önizleme kameraya izin vermiyor; canlı okuma GitHub Pages adresinde çalışır. Burada <b>Foto çek, okut</b> düğmesi telefonun kamerasını açar; çektiğin anda etiket okunur, DIIT sesi çıkar ve kaydedilir.</p><div class="row"><button id="nlX">Kapat</button><button class="yel" id="nlP">Foto çek</button></div>`);
   $('nlX').onclick=closeSheet;$('nlP').onclick=()=>{closeSheet();$('photoIn').click()};
 }
+for(const b of document.querySelectorAll('.seg button'))b.onclick=()=>{S.opt.mode=b.dataset.m;persistLocal();render();if(S.opt.mode==='label')getOCR().catch(()=>{})};
+$('goCat').onclick=()=>show('excel');
+if(S.opt.mode==='label')setTimeout(()=>getOCR().catch(()=>{}),1500);
 
 /* el terminali: odak bir alanda değilken hızlı tuş dizisi + Enter */
 let kb='',kbT=0;
@@ -468,9 +582,9 @@ let xlsxP=null;
 function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);return xlsxP||(xlsxP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlsxP=null;no()};document.head.appendChild(s)}))}
 function tables(){
   const list=Object.values(S.shelves).sort(natural);
-  const det=[['Raf','Barkod','Ürün','Adet','Son okutma']];
+  const det=[['Raf','Ürün kodu','Ürün','Adet','Son okutma']];
   list.forEach(s=>Object.entries(s.items).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([c,it])=>det.push([s.name,c,it.n||S.cat[c]||'',it.q,fmtT(it.t)])));
-  const tot=[['Barkod','Ürün','Toplam adet','Raf sayısı','Raflar']];
+  const tot=[['Ürün kodu','Ürün','Toplam adet','Raf sayısı','Raflar']];
   aggregate().forEach(r=>tot.push([r.c,r.n,r.q,r.sh.length,r.sh.join(', ')]));
   const sum=[['Raf','Çeşit','Toplam adet','Son güncelleme']];
   list.forEach(s=>{const t=totals(s);sum.push([s.name,t.k,t.q,fmtT(s.u)])});
@@ -503,7 +617,7 @@ $('wipeBtn').onclick=()=>confirmBox('Tüm sayım silinsin mi?','Bütün raflar v
   for(const id in S.shelves)dirty.add(id);S.shelves={};const id=nid();S.shelves[id]={id,name:'A-01',u:now(),items:{},ph:[]};S.cur=id;dirty.add(id);S.log=[];persistLocal();queueSave();show('count')});
 
 /* Markdown dışa aktarımı */
-addEventListener('claude:export',e=>{const{det}=tables();e.detail.setRows('#items',det.slice(1).map(r=>({Raf:r[0],Barkod:r[1],'Ürün':r[2],Adet:r[3],'Son okutma':r[4]})))});
+addEventListener('claude:export',e=>{const{det}=tables();e.detail.setRows('#items',det.slice(1).map(r=>({Raf:r[0],'Ürün kodu':r[1],'Ürün':r[2],Adet:r[3],'Son okutma':r[4]})))});
 
 /* yeniden yüklemede görünümü koru */
 const hot=window.claude?.hot;
